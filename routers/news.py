@@ -54,6 +54,7 @@ async def get_news_detail(
         )
 
     res=await update_news_views(db,news_id)
+    await db.commit()
 
     # 2. 判断是否成功（rowcount 为 0 说明 WHERE 条件没匹配到，即新闻不存在）
     if res == 0 :

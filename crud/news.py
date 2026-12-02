@@ -47,7 +47,7 @@ async def update_news_views(db:AsyncSession,newsId:int):
         # 必须指定更新的字段和计算逻辑
         stmt=update(NewsList).where(NewsList.id==newsId).values(views=NewsList.views + 1)
         res=await db.execute(stmt)
-        await db.commit()
+        await db.flush()
         return res.rowcount
 
     except Exception as e:
