@@ -1,18 +1,7 @@
 # 新闻模块的请求和响应值的校验
 from datetime import datetime
 from typing import List
-
-from pydantic import BaseModel, ConfigDict
-from schemas.common import common
-
-class BaseCommon(BaseModel):
-    model_config = ConfigDict(
-        from_attributes=True, # 允许从 ORM 对象属性直接构造
-        # 允许用 snake_case 赋值
-        alias_generator=lambda s: ''.join(word.capitalize() if i else word for i, word in enumerate(s.split('_'))),
-        # 序列化时自动输出驼峰
-        populate_by_name=True,
-    )
+from schemas.common import common,BaseCommon
 
 
 # Pydantic V2 不会递归自动转换列表内的 ORM 对象：

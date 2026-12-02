@@ -12,14 +12,14 @@ class news_common(Base):
     __abstract__ = True
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
-        default=datetime.now,
+        default=datetime.now(),
         server_default=func.now(),
         comment='创建时间'
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime,
-        default=datetime.now,
-        onupdate=datetime.now,
+        default=datetime.now(),
+        onupdate=datetime.now(),
         server_default=func.now(),
         server_onupdate=func.now(),  # 推荐：数据库端更新默认值
         comment='更新时间'
