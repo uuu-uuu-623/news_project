@@ -1,0 +1,84 @@
+# 本文件是用于 user表的crud 操作数据库
+# 用户的操作：有账号则直接登录，没有账号的先注册 然后就可以直接登录了
+# 直接在路由层提交事务了 - 既保持 CRUD 的可组合性，又保证事务原子性。
+
+from datetime import datetime, timedelta, timezone
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+import secrets
+from models.users import User, UserToken
+from schemas.users import UserInfoReq
+from utils.security import get_hash_password
+
+
+# 根据用户名查询数据库 返回用户的信息
+async def get_userinfo_by_username(db:AsyncSession,username:str):
+    stmt=select(User).where(User.username==username)
+    result=await db.execute(stmt)
+    return result.scalar_one_or_none()
+
+
+# 如果没有用户则创建用户
+async def create_user_if_not_exist(db:AsyncSession,user:UserInfoReq):
+    # 要先加密用户的密码 然后才能加进数据库
+    hashed_pwd = get_hash_password(user.password)
+
+    # 赋值给orm实例
+    new_user=User(username=user.username,password=hashed_pwd)
+    db.add(new_user)
+
+    try:
+        await db.flush()  # 发送INSERT获取自增ID，但不提交事务
+        await db.refresh(new_user)
+        return new_user
+    except IntegrityError:
+        # IntegrityError - 完整性约束违反异常
+        await db.rollback()
+        raise ValueError('用户已存在')
+    except Exception as e:
+        await db.rollback()
+        # logger.error(f"创建用户失败: {e}", exc_info=True)
+        raise RuntimeError('注册失败，请稍后重试')
+
+
+# 生成用户的token 用secrets
+async def create_token(db:AsyncSession,userId:int):
+    # 创建token => 限制时间 => 查询该用户是否有token 有则更新，无则新建
+
+    # token=str(uuid.uuid4())  # uuid.uuid4() 返回的是一个 UUID 对象，而不是字符串。
+    # 由于py官方不推荐使用uuid 作为token
+    # 所以 我使用了官方推荐的secrets
+    token = secrets.token_urlsafe(32) # 生成 URL 安全的随机 Token（32字节 → 43字符 base64url）
+    expires_at = datetime.now(timezone.utc) + timedelta(days=7) # ← 核心：当前时间 + 7天
+
+    stmt=select(UserToken).where(UserToken.user_id==userId)
+    result=await db.execute(stmt)
+    is_existing_token=result.scalar_one_or_none()
+
+    # 如果该用户已经有token
+    if is_existing_token:
+        # 直接修改 ORM 实例属性，SQLAlchemy 会在 flush/commit 时自动生成 UPDATE
+        is_existing_token.expires_at=expires_at
+        is_existing_token.token=token
+
+        await db.flush()
+        return is_existing_token
+    else:
+        #  用户不存在token 则创建
+        new_token=UserToken(
+            user_id=userId,
+            token=token,
+            expires_at=expires_at
+        )
+        # 新增操作 - 用flush()
+        db.add(new_token)
+        await db.flush()
+        await db.refresh(new_token)
+        return new_token
+
+
+
+
+
+
