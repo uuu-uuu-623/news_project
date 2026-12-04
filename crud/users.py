@@ -3,12 +3,15 @@
 # 直接在路由层提交事务了 - 既保持 CRUD 的可组合性，又保证事务原子性。
 
 from datetime import datetime, timedelta, timezone
-from http.client import HTTPException
 
+from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 import secrets
+
+from starlette import status
+
 from models.users import User, UserToken
 from schemas.users import UserInfoReq
 from utils.security import get_hash_password, verify_password
@@ -89,4 +92,29 @@ async def verify_pwd(db:AsyncSession,pwd:str,userId:int):
 
     # 校验密码 返回结果
     return verify_password(pwd,result)
+
+
+# 校验token是否有效、是否过期-401 => 都通过就用外键userid 得到当前的用户信息
+async def get_current_user_by_token(db:AsyncSession,token:str):
+    # 根据token获取得到userid
+    stmt=select(UserToken).where(UserToken.token==token)
+    result=(await db.execute(stmt)).scalar_one_or_none()
+
+    if not result:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='无效的token')
+
+    # 判断是否过期
+    now = datetime.now(timezone.utc).replace(tzinfo=None) # 先取 aware UTC，再 .replace(tzinfo=None) 变成 naive UTC
+    if result.expires_at < now:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,detail='登录已过期，请重新登录')
+
+    # 通过userId 得到当前用户
+    query =select(User).where(User.id==result.user_id)
+    user=(await db.execute(query)).scalar_one_or_none()
+
+    if not user:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail='用户不存在')
+
+    return user
+
 

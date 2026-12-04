@@ -5,7 +5,10 @@ from starlette import status
 
 from config.db_conf import get_db
 from crud.users import get_userinfo_by_username, create_user_if_not_exist, create_token, verify_pwd
-from schemas.users import UserInfoReq, UserLoginResponse
+from dependancies.auth import auth
+
+from models.users import User
+from schemas.users import UserInfoReq, UserLoginResponse, UserInfoResponse
 
 router=APIRouter(prefix='/api/user',tags=['用户模块'])
 
@@ -75,7 +78,18 @@ async def login(userInfo:UserInfoReq,db:AsyncSession=Depends(get_db)):
 
 
 # 获取用户信息 验证token有效 => 查询用户
-
+@router.get('/info',response_model=UserInfoResponse,name='获取用户信息')
+async def get_userinfo(user:User=Depends(auth)):
+    return UserInfoResponse(data={
+        'userInfo': {
+            'id': user.id,
+            'username': user.username,
+            'bio': user.bio,
+            'avatar': user.avatar,
+            'nickname': user.nickname,
+            'gender': user.gender,
+        }
+    })
 
 
 
