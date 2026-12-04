@@ -3,13 +3,15 @@
 # 直接在路由层提交事务了 - 既保持 CRUD 的可组合性，又保证事务原子性。
 
 from datetime import datetime, timedelta, timezone
+from http.client import HTTPException
+
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 import secrets
 from models.users import User, UserToken
 from schemas.users import UserInfoReq
-from utils.security import get_hash_password
+from utils.security import get_hash_password, verify_password
 
 
 # 根据用户名查询数据库 返回用户的信息
@@ -34,7 +36,7 @@ async def create_user_if_not_exist(db:AsyncSession,user:UserInfoReq):
         return new_user
     except IntegrityError:
         # IntegrityError - 完整性约束违反异常
-        await db.rollback()
+        # await db.rollback()
         raise ValueError('用户已存在')
     except Exception as e:
         await db.rollback()
@@ -79,6 +81,12 @@ async def create_token(db:AsyncSession,userId:int):
 
 
 
+# 校验密码
+async def verify_pwd(db:AsyncSession,pwd:str,userId:int):
+    # 通过用户id 得到密码 => 校验密码是否正确
+    stmt=select(User.password).where(User.id==userId)
+    result=(await db.execute(stmt)).scalar_one()
 
-
+    # 校验密码 返回结果
+    return verify_password(pwd,result)
 

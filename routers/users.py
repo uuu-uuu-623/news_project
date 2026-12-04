@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from config.db_conf import get_db
-from crud.users import get_userinfo_by_username, create_user_if_not_exist, create_token
+from crud.users import get_userinfo_by_username, create_user_if_not_exist, create_token, verify_pwd
 from schemas.users import UserInfoReq, UserLoginResponse
 
 router=APIRouter(prefix='/api/user',tags=['用户模块'])
@@ -32,12 +32,50 @@ async def user_register(
     return UserLoginResponse(data={
         'token':user_token.token,
         'userInfo':{
-            'username': user.username,
             'id': user.id,
+            'username': user.username,
             'bio': user.bio,
             'avatar': user.avatar,
+            'nickname': user.nickname,
+            'gender': user.gender,
         }
     })
+
+
+# 用户登录
+@router.post('/login',response_model=UserLoginResponse,name='用户登录')
+async def login(userInfo:UserInfoReq,db:AsyncSession=Depends(get_db)):
+    # 判断有没有这个用户 有->判断token有没有过期(401)->过期了就重新生成 --> 没有过期就校验密码值 => 没有这个用户就创建用户
+
+    # 根据用户名获取用户信息
+    user=await get_userinfo_by_username(db,userInfo.username)
+    if not user:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='用户名或密码错误')
+
+    # 校验密码
+    is_success = await verify_pwd(db, userInfo.password, user.id)
+    if not is_success:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='用户名或密码错误')
+
+    # 密码正确，直接生成/刷新 Token
+    is_exist_token=await create_token(db,user.id)
+    await db.commit()
+
+    return UserLoginResponse(data={
+        'token': is_exist_token.token,
+        'userInfo': {
+            'id': user.id,
+            'username': user.username,
+            'bio': user.bio,
+            'avatar': user.avatar,
+            'nickname': user.nickname,
+            'gender': user.gender,
+        }
+    })
+
+
+# 获取用户信息 验证token有效 => 查询用户
+
 
 
 
