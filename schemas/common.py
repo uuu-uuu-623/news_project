@@ -1,6 +1,7 @@
 # 公共的返回值参数
-from typing import Generic, TypeVar, Optional
-from pydantic import BaseModel, Field,ConfigDict
+import re
+from typing import Generic, TypeVar, Optional,Annotated
+from pydantic import BaseModel, Field,ConfigDict,AfterValidator
 
 # 泛型 T
 T = TypeVar("T")
@@ -34,3 +35,22 @@ class common(BaseModel,Generic[T]):
     def fail(cls, code: int = 400, msg: str = "操作失败", data: T = None) -> "common[T]":
         return cls(code=code, msg=msg, data=data)
 
+
+
+# 通用密码校验
+def _check_password_complexity(v: str) -> str:
+    """密码复杂度校验：必须同时包含大写字母、小写字母和数字"""
+    if not re.search(r"[A-Z]", v):
+        raise ValueError("密码需包含至少一个大写字母")
+    if not re.search(r"[a-z]", v):
+        raise ValueError("密码需包含至少一个小写字母")
+    if not re.search(r"\d", v):
+        raise ValueError("密码需包含至少一个数字")
+    return v
+
+# 通用密码类型：6-20位 + 大小写字母 + 数字
+Password = Annotated[
+    str,
+    Field(min_length=6, max_length=20, description="密码"),
+    AfterValidator(_check_password_complexity),
+]

@@ -4,11 +4,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from config.db_conf import get_db
-from crud.users import get_userinfo_by_username, create_user_if_not_exist, create_token, verify_pwd, update_userinfo
+from crud.users import get_userinfo_by_username, create_user_if_not_exist, create_token, verify_pwd, update_userinfo, \
+    update_user_pwd
 from dependancies.auth import auth
 
 from models.users import User
-from schemas.users import UserInfoReq, UserLoginResponse, UserInfoResponse, UpdateUserDataReq, UpdateUserInfoResponse
+from schemas.users import UserInfoReq, UserLoginResponse, UserInfoResponse, UpdateUserDataReq, UpdateUserInfoResponse, \
+    PwdReq, UpdateUserPwdResponse
 
 router=APIRouter(prefix='/api/user',tags=['用户模块'])
 
@@ -101,4 +103,17 @@ async def update_user_info(
 ):
     update_user=await update_userinfo(db,user.id,userInfo)
     await db.commit()
-    return UpdateUserInfoResponse(data={'userInfo':update_user})
+    return UpdateUserInfoResponse(data=update_user)
+
+
+# 更新用户密码
+# 前端携带token传来新密码和旧密码 => 校验token是否有效 => 校验旧密码是否正确 => 加密密码 => 更新密码
+@router.put('/password',name='修改用户密码',response_model=UpdateUserPwdResponse)
+async def update_password(
+    new_and_old_pwd:PwdReq,
+    user:User=Depends(auth),
+    db:AsyncSession=Depends(get_db),
+):
+    await update_user_pwd(db,new_and_old_pwd.newPassword,new_and_old_pwd.oldPassword,user.id)
+    await db.commit()
+    return UpdateUserPwdResponse(data=None)

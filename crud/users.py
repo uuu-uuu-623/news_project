@@ -124,9 +124,6 @@ async def update_userinfo(db:AsyncSession,userId:int,user:UpdateUserDataReq):
     stmt=update(User).where(User.id==userId).values(**user.model_dump(exclude_none=True,exclude_unset=True))
     result=await db.execute(stmt)
 
-    # 更新后要 flush
-    await db.flush()
-
     # rowcount 命中条数
     if result.rowcount==0:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,detail='用户不存在')
@@ -135,4 +132,25 @@ async def update_userinfo(db:AsyncSession,userId:int,user:UpdateUserDataReq):
     stmt=select(User).where(User.id==userId)
     return (await db.execute(stmt)).scalar_one()
 
+
+# 修改用户密码
+# 校验旧密码是否正确 => 加密密码 => 更新密码
+async def update_user_pwd(db:AsyncSession,new_pwd:str,old_pwd:str,userId:int):
+    # 校验旧密码
+    stmt=select(User.password).where(User.id==userId)
+    result=await db.execute(stmt)
+    user_pwd=result.scalar_one_or_none()
+
+    is_same=verify_password(old_pwd,user_pwd)
+    if not is_same:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail='密码不正确')
+
+    # 密码校验成功后 加密新密码
+    new_user_pwd=get_hash_password(new_pwd)
+    query=update(User).where(User.id==userId).values(password=new_user_pwd)
+    res=await db.execute(query)
+
+    # 极端兜底
+    if res.rowcount==0:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,detail='密码修改失败')
 
