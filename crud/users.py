@@ -5,7 +5,7 @@
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 import secrets
@@ -13,7 +13,7 @@ import secrets
 from starlette import status
 
 from models.users import User, UserToken
-from schemas.users import UserInfoReq
+from schemas.users import UserInfoReq, UpdateUserDataReq
 from utils.security import get_hash_password, verify_password
 
 
@@ -113,8 +113,26 @@ async def get_current_user_by_token(db:AsyncSession,token:str):
     user=(await db.execute(query)).scalar_one_or_none()
 
     if not user:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail='用户不存在')
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,detail='用户不存在')
 
     return user
+
+
+
+# 更新用户信息 => update更新(解包) => 检查是否命中 => 获取更新后的用户返回
+async def update_userinfo(db:AsyncSession,userId:int,user:UpdateUserDataReq):
+    stmt=update(User).where(User.id==userId).values(**user.model_dump(exclude_none=True,exclude_unset=True))
+    result=await db.execute(stmt)
+
+    # 更新后要 flush
+    await db.flush()
+
+    # rowcount 命中条数
+    if result.rowcount==0:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,detail='用户不存在')
+
+    # 获取用户最新的数据并返回
+    stmt=select(User).where(User.id==userId)
+    return (await db.execute(stmt)).scalar_one()
 
 

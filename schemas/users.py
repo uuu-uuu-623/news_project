@@ -1,8 +1,8 @@
 # 本文件是用户模块的 请求响应参数的校验
 
 from typing import Optional
-
-from pydantic import Field, BaseModel
+import re
+from pydantic import Field, BaseModel, field_validator
 
 from models.users import GenderEnum
 from schemas.common import common,BaseCommon
@@ -32,7 +32,7 @@ class UserInfoData(BaseCommon):
     nickname:Optional[str]=None     # ← 允许为空
     bio:Optional[str] = None
     avatar:Optional[str] = None
-    gender:Optional[GenderEnum] = 'unknown'
+    gender:Optional[GenderEnum] = GenderEnum.unknown
 
 # 注册/登录成功的响应值data数据
 class UserLoginOut(BaseCommon):
@@ -43,10 +43,24 @@ class UserLoginOut(BaseCommon):
 class UserLoginResponse(common[UserLoginOut]):
     pass
 
+
 # 返回用户信息的data
 class userInfoOut(BaseCommon):
     userInfo:UserInfoData
 
 # 返回用户信息响应值类型
 class UserInfoResponse(common[userInfoOut]):
+    pass
+
+
+# 更新用户信息的可选值
+class UpdateUserDataReq(BaseModel):
+    nickname: Optional[str] = None  # ← 允许为空
+    bio: Optional[str] = None
+    avatar: Optional[str] = None
+    gender: Optional[GenderEnum] = GenderEnum.unknown
+    phone: Optional[str] = None
+
+# 返回更新完后 用户信息响应值类型
+class UpdateUserInfoResponse(common[userInfoOut]):
     pass

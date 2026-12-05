@@ -4,11 +4,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from config.db_conf import get_db
-from crud.users import get_userinfo_by_username, create_user_if_not_exist, create_token, verify_pwd
+from crud.users import get_userinfo_by_username, create_user_if_not_exist, create_token, verify_pwd, update_userinfo
 from dependancies.auth import auth
 
 from models.users import User
-from schemas.users import UserInfoReq, UserLoginResponse, UserInfoResponse
+from schemas.users import UserInfoReq, UserLoginResponse, UserInfoResponse, UpdateUserDataReq, UpdateUserInfoResponse
 
 router=APIRouter(prefix='/api/user',tags=['用户模块'])
 
@@ -91,5 +91,14 @@ async def get_userinfo(user:User=Depends(auth)):
         }
     })
 
-
-
+# 更新用户信息
+# 根据依赖注入获取当前用户的信息
+@router.put('/update',response_model=UpdateUserInfoResponse,name='更新用户信息')
+async def update_user_info(
+    userInfo:UpdateUserDataReq,
+    user:User=Depends(auth),
+    db:AsyncSession=Depends(get_db),
+):
+    update_user=await update_userinfo(db,user.id,userInfo)
+    await db.commit()
+    return UpdateUserInfoResponse(data={'userInfo':update_user})
