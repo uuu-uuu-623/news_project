@@ -9,9 +9,21 @@ from schemas.common import common,BaseCommon
 
 # 用户请求登录数据的校验
 class UserInfoReq(BaseModel):
-    username: str=Field(...,max_length=20,min_length=2, description="用户名")
+    # pattern=r"^[a-zA-Z0-9_]{2,50}$" 限制仅字母、数字、下划线
+    username: str=Field(...,max_length=50,min_length=2,pattern=r"^[a-zA-Z0-9_]{2,50}$", description="用户名")
     password: str=Field(...,max_length=20,min_length=6,description="密码")
 
+    # 3. 密码复杂度自定义校验
+    @field_validator("password")
+    @classmethod
+    def check_password_complexity(cls, v: str) -> str:
+        if not re.search(r"[A-Z]", v):
+            raise ValueError("密码需包含至少一个大写字母")
+        if not re.search(r"[a-z]", v):
+            raise ValueError("密码需包含至少一个小写字母")
+        if not re.search(r"\d", v):
+            raise ValueError("密码需包含至少一个数字")
+        return v
 
 # userInfo 返回值类型定义
 class UserInfoData(BaseCommon):

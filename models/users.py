@@ -22,8 +22,8 @@ class UserCommon(Base):
 
 # 用户表中的性别枚举类
 class GenderEnum(str, enum.Enum):
-    male='male'
-    female='female'
+    male='男'
+    female='女'
     unknown='unknown'
 
 # 用户表 - 用户信息的orm
