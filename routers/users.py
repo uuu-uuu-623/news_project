@@ -83,14 +83,12 @@ async def login(userInfo:UserInfoReq,db:AsyncSession=Depends(get_db)):
 @router.get('/info',response_model=UserInfoResponse,name='获取用户信息')
 async def get_userinfo(user:User=Depends(auth)):
     return UserInfoResponse(data={
-        'userInfo': {
-            'id': user.id,
-            'username': user.username,
-            'bio': user.bio,
-            'avatar': user.avatar,
-            'nickname': user.nickname,
-            'gender': user.gender,
-        }
+        'id': user.id,
+        'username': user.username,
+        'bio': user.bio,
+        'avatar': user.avatar,
+        'nickname': user.nickname,
+        'gender': user.gender,
     })
 
 # 更新用户信息
