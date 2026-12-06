@@ -1,7 +1,7 @@
 # 新闻模块的请求和响应值的校验
 from datetime import datetime
 from typing import List
-from schemas.common import common,BaseCommon
+from schemas.common import common, BaseCommon, CommonNewsItemData
 
 
 # Pydantic V2 不会递归自动转换列表内的 ORM 对象：
@@ -28,17 +28,8 @@ class CategoryListResponse(common[list[NewsCategoryOut]]):
 
 # 新闻列表
 # 单个新闻数据基本数据类型
-class NewsListItemBase(BaseCommon):
-    id: int
-    title: str
-    content: str
-    image: str
-    author: str
-    category_id: int
-    views: int
-    publish_time:datetime
-
-
+class NewsListItemBase(CommonNewsItemData):
+    pass
 
 
 # 单个新闻列表内数据类型定义

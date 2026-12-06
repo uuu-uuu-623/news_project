@@ -1,5 +1,6 @@
 # 公共的返回值参数
 import re
+from datetime import datetime
 from typing import Generic, TypeVar, Optional,Annotated
 from pydantic import BaseModel, Field,ConfigDict,AfterValidator
 
@@ -54,3 +55,15 @@ Password = Annotated[
     Field(min_length=6, max_length=20, description="密码"),
     AfterValidator(_check_password_complexity),
 ]
+
+
+# 收藏模块和浏览历史模块和新闻模块 公共的参数
+class CommonNewsItemData(BaseCommon):
+    id: int
+    title: str
+    content: str
+    image: str
+    author: str
+    category_id: int
+    views: int
+    publish_time: datetime

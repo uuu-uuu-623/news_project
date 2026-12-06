@@ -39,7 +39,7 @@ async def create_user_if_not_exist(db:AsyncSession,user:UserInfoReq):
         return new_user
     except IntegrityError:
         # IntegrityError - 完整性约束违反异常
-        # await db.rollback()
+        await db.rollback()
         raise ValueError('用户已存在')
     except Exception as e:
         await db.rollback()

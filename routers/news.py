@@ -31,7 +31,7 @@ async def get_news_list(
     total = await get_news_total(db,category_id)
     has_more = offset + len(news_list) < total
     res={
-        "list":news_list, # 这里是 List 类型
+        "list":news_list,
         "total":total,
         "page":page,
         "pageSize":page_size,
