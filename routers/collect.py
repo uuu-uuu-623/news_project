@@ -74,8 +74,8 @@ async def remove_collection(
 # 前端携带token => 校验用户是否登录 => 联表查询 => 响应值
 @router.get('/list',name='获取收藏的新闻列表',response_model=FavoriteCollectionListRes)
 async def get_collection_list(
-    page:int=Query(default=1,alias='page'),
-    page_size:int=Query(default=10,alias='pageSize'),
+    page:int=Query(default=1,ge=1,alias='page'),
+    page_size:int=Query(default=10,ge=1,le=50,alias='pageSize'),
     user:User=Depends(auth),
     db:AsyncSession=Depends(get_db)
 ):
